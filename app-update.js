@@ -6,6 +6,8 @@
 //   data-log    내역 파일 — export const 업데이트 = [{ 날: '2026-12-28', 한일: ['한 줄, 40자 안'] }, …] (새것이 위)
 //   data-watch  더 볼 파일 주소들(빈칸으로 나눔). 이 화면이 부르는 같은 도메인의 js · css 와 내역 파일은 적지 않아도 본다
 //   data-page   적으면 화면 주소(HTML)도 본다 — 코드가 HTML 안에 있을 때. 자료가 섞여 매번 달라지는 HTML 에는 쓰지 않는다
+//   data-foot   적으면 화면 맨 아래에 「업데이트 내역」 글자 단추를 붙인다. 값은 그 밑에 비울 높이(px, 기본 24) — 아래 고정 단추 줄이 있으면 크게
+//   data-quiet  적으면 새 버전 확인을 하지 않는다(내역 창만) — 새 버전 알림이 이미 있는 화면
 //
 // 화면을 열 때의 지문(etag)을 적어 두고, 탭으로 돌아올 때와 30분마다 다시 물어 달라졌으면 아래에 알린다. 저절로 새로 열지 않는다 — 적던 글이 사라지지 않게.
 (() => {
@@ -31,7 +33,7 @@
       const 표 = r.ok && (r.headers.get('etag') || r.headers.get('last-modified'));
       if (표) return 표.replace(/^W\//, '').replace(/-(?:gzip|br|zstd)(?="?$)/, '');
       r = await fetch(주소, { cache: 'no-store', credentials: 'same-origin' });
-      return r.ok && !r.redirected ? await 해시(await r.text()) : null;
+      return r.ok && !r.redirected ? await 해시((await r.text()).replace(/\?v=[\w.-]+/g, '')) : null;   // ?v= 만 바뀐 HTML 은 같은 것으로 본다 — 부르는 파일은 따로 본다
     } catch { return null; }
   }
   async function 확인() {
@@ -75,6 +77,7 @@ ul { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.7; word-break
     뿌리.querySelector('.go').onclick = () => location.reload();
     const 창 = 뿌리.querySelector('dialog');
     창.onclick = (e) => { if (e.target === 창 || e.target.closest('.h button')) 창.close(); };
+    창.addEventListener('keydown', (e) => e.stopPropagation());   // 창이 열린 동안 화면의 단축키가 먹지 않게
     return 뿌리;
   };
   /** 앱이 어두운 화면이면 내역 창도 어둡게 — 바탕색으로 가린다 */
@@ -104,6 +107,20 @@ ul { margin: 6px 0 0; padding: 0; list-style: none; line-height: 1.7; word-break
 
   window.AppUpdate = { open: 열기, check: 확인 };
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-app-updates]')) { e.preventDefault(); 열기(); } });
+  /** data-foot — 화면이 다시 그려도 남도록 body 끝에 붙인다 */
+  if (나 && 'foot' in 나.dataset) {
+    const 붙이기 = () => {
+      const 칸 = document.createElement('div'), b = document.createElement('button');
+      칸.id = 'app-update-foot';
+      칸.style.cssText = `display:flex;justify-content:center;padding:4px 0 calc(${Number(나.dataset.foot) || 24}px + env(safe-area-inset-bottom))`;
+      b.type = 'button'; b.textContent = '업데이트 내역'; b.setAttribute('data-app-updates', '');
+      b.style.cssText = 'min-height:44px;width:auto;margin:0;padding:0 12px;border:0;border-radius:0;background:none;box-shadow:none;font-family:inherit;font-size:12.5px;font-weight:500;color:#8a8a94;text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+      칸.append(b);
+      document.body.append(칸);
+    };
+    if (document.body) 붙이기(); else addEventListener('DOMContentLoaded', 붙이기);
+  }
+  if (나 && 'quiet' in 나.dataset) return;
   const 시작 = () => 확인();
   if (document.readyState === 'complete') 시작(); else addEventListener('load', 시작);
   const 돌아옴 = () => { if (!document.hidden && Date.now() - 본때 > 60 * 1000) 확인(); };

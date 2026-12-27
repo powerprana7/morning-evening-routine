@@ -45,6 +45,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // 서버의 지금 것을 묻는 요청(app-update.js 의 새 버전 확인)은 담은 것으로 답하지 않는다
+  if (req.cache === 'no-store') return;
   if (new URL(req.url).origin !== location.origin) return;
 
   // cache: 'reload' 로 브라우저 HTTP 캐시를 건너뛴다.
