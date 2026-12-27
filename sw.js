@@ -11,7 +11,7 @@ const CACHE = 'routine-v6';
  *   두 곳에 적어 두면 아이콘이 늘거나 이름이 바뀔 때 한쪽을 잊게 되고,
  *   그 어긋남은 오프라인에서만 조용히 드러나 알아채기 어렵다.
  *   매니페스트의 `src` 에는 지문(`?v=`)이 붙어 있으므로 그대로 가져다 쓴다. */
-const BASE = ['./', './index.html', './manifest.webmanifest'];
+const BASE = ['./', './index.html', './manifest.webmanifest', './app-update.js', './updates.js'];
 
 async function assetList() {
   try {
